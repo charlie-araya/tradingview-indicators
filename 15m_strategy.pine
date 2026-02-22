@@ -75,7 +75,18 @@ macd = fastZL - slowZL
 signal = getZLEMA(macd, signalLength)
 hist = macd - signal
 
+// Detect crossovers
+bullishCross = ta.crossover(diPlus, diMinus)
+bearishCross = ta.crossunder(diPlus, diMinus)
+
+// Create alert conditions
+alertcondition(bullishCross, title="Bullish Crossover", message="DI crossover")
+alertcondition(bearishCross, title="Bearish Crossover", message="DI crossover")
+
+
+
 // End MACD Calculations
+
 
 
 // --- RSI  ---
@@ -86,7 +97,7 @@ atrVal = ta.atr(atrLen)
 
 // --- Strong close candles ---
 candleRange = high - low
-bullishThreshold = low + (candleRange * 0.75)
+bullishThreshold = low + (candleRange * 0.8)
 bearishThreshold = low + (candleRange * 0.25)
 
 // --- The Logic Filters ---
@@ -95,24 +106,22 @@ bearishThreshold = low + (candleRange * 0.25)
 
 adxRising = adxVal > 23 and adxVal >= adxVal[1] 
 //(bullishCross or (hist > 0 and hist > hist[1]) ) and (candleRange > 0 and close >= bullishThreshold)
-bullishGO = (rsiVal > 30) and (adxVal >= adxVal[1]) and (diGap > 10 and diPlus > diMinus)
-  and (candleRange > 0 and close >= bullishThreshold)
+bullishGO = barstate.isconfirmed and close >= bullishThreshold
 
 // BEARISH: RSI < 75, ADX Strong/Rising, MACD < 0 & Expanding Negatively, Close in Bottom 25%
 // Note: hist < hist[1] when hist is negative means it's growing "lower" (expanding down)
 
 //bearishGO = (rsiVal < 70)  and (bearishCross or (hist < 0 and hist < hist[1]) ) and (candleRange > 0 and close <= bearishThreshold)
-bearishGO = (rsiVal < 70) and (adxVal >= adxVal[1]) and (diGap > 10 and diMinus > diPlus)
-  and (candleRange > 0 and close <= bearishThreshold)
+bearishGO = (candleRange > 0 and close <= bearishThreshold)
 
 // --- 4. Plotting Shapes & Colors ---
 
 // Bullish Signals
-plotshape(bullishGO, title="Bullish GO", style=shape.arrowup, location=location.belowbar, color=color.fuchsia, size=size.small, text="", textcolor = color.lime)
+//plotshape(bullishGO, title="Bullish GO", style=shape.arrowup, location=location.belowbar, color=color.fuchsia, size=size.small, text="", textcolor = color.lime)
 //barcolor(bullishGO ? color.lime : na)
 
 // Bearish Signals
-plotshape(bearishGO, title="Bearish GO", style=shape.arrowdown, location=location.abovebar, color=color.fuchsia, size=size.small, text="", textcolor = color.red)
+//plotshape(bearishGO, title="Bearish GO", style=shape.arrowdown, location=location.abovebar, color=color.fuchsia, size=size.small, text="", textcolor = color.red)
 //barcolor(bearishGO ? color.red : na)
 
 // --- 5. Alert Configuration ---

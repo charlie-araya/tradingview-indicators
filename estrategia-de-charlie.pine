@@ -42,9 +42,9 @@ f_trendlines_updateTrendlines(ph, pl, upper, lower, slope_ph, slope_pl) =>
     new_lower = not na(pl) ? pl : lower + slope_pl
     [new_upper, new_lower]
 
-f_trendlines_detectBreakouts(ph, pl, upper, lower, slope_ph, slope_pl, len) =>
-    upos = not na(ph) ? 0 : close > upper - slope_ph * len ? 1 : 0
-    dnos = not na(pl) ? 0 : close < lower + slope_pl * len ? 1 : 0
+f_trendlines_detectBreakouts(ph, pl, upper, lower, slope_ph, slope_pl, len, prev_upos, prev_dnos) =>
+    upos = not na(ph) ? 0 : close > upper - slope_ph * len ? 1 : prev_upos
+    dnos = not na(pl) ? 0 : close < lower + slope_pl * len ? 1 : prev_dnos
     [upos, dnos]
 
 f_trendlines_updateLines(uptl, dntl, ph, pl, upper, lower, slope_ph, slope_pl, slope, n, offset, bp) =>
@@ -83,15 +83,19 @@ src = close
 slope = f_trendlines_calculateSlope(calcMethod, src, length, mult)
 
 // Update slopes
-[slope_ph, slope_pl] = f_trendlines_updateSlopes(ph, pl, slope, slope_ph, slope_pl)
+[temp_slope_ph, temp_slope_pl] = f_trendlines_updateSlopes(ph, pl, slope, slope_ph, slope_pl)
+slope_ph := temp_slope_ph
+slope_pl := temp_slope_pl
 
 // Update trendlines
-[upper, lower] = f_trendlines_updateTrendlines(ph, pl, upper, lower, slope_ph, slope_pl)
+[temp_upper, temp_lower] = f_trendlines_updateTrendlines(ph, pl, upper, lower, slope_ph, slope_pl)
+upper := temp_upper
+lower := temp_lower
 
 // Detect breakouts
-[upos_new, dnos_new] = f_trendlines_detectBreakouts(ph, pl, upper, lower, slope_ph, slope_pl, length)
-upos := upos_new > 0 ? upos_new : upos
-dnos := dnos_new > 0 ? dnos_new : dnos
+[temp_upos, temp_dnos] = f_trendlines_detectBreakouts(ph, pl, upper, lower, slope_ph, slope_pl, length, upos, dnos)
+upos := temp_upos
+dnos := temp_dnos
 
 // Update visual lines
 f_trendlines_updateLines(uptl, dntl, ph, pl, upper, lower, slope_ph, slope_pl, slope, n, offset, backpaint)
@@ -123,3 +127,5 @@ plotshape(dnos > dnos[1] ? high : na, "Lower Break"
 //==============================================================================
 alertcondition(upos > upos[1], 'Upward Breakout', 'Price broke the down-trendline upward')
 alertcondition(dnos > dnos[1], 'Downward Breakout', 'Price broke the up-trendline downward')
+
+

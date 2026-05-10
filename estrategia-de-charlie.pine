@@ -4,9 +4,9 @@
 //@version=6
 indicator("Estrategia de Charlie", "Estrategia de Charlie", overlay = true)
 
-//==============================================================================
-// INPUTS
-//==============================================================================
+//------------------------------------------------------------------------------
+//Settings
+//-----------------------------------------------------------------------------{
 length = input.int(14, 'Swing Detection Lookback')
 mult = input.float(1., 'Slope', minval = 0, step = .1)
 calcMethod = input.string('Atr', 'Slope Calculation Method', options = ['Atr','Stdev','Linreg'])
@@ -17,95 +17,61 @@ upCss = input.color(color.teal, 'Up Trendline Color', group = 'Style')
 dnCss = input.color(color.red, 'Down Trendline Color', group = 'Style')
 showExt = input(true, 'Show Extended Lines')
 
-//==============================================================================
-// TRENDLINES FUNCTIONS
-//==============================================================================
-
-f_trendlines_calculateSlope(method, src, len, m) =>
-    switch method
-        'Atr'    => ta.atr(len) / len * m
-        'Stdev'  => ta.stdev(src, len) / len * m
-        'Linreg' => math.abs(ta.sma(src * bar_index, len) - ta.sma(src, len) * ta.sma(bar_index, len)) / ta.variance(bar_index, len) / 2 * m
-
-f_trendlines_detectPivots(src, len) =>
-    ph = ta.pivothigh(src, len, len)
-    pl = ta.pivotlow(src, len, len)
-    [ph, pl]
-
-f_trendlines_updateSlopes(ph, pl, slope, slope_ph, slope_pl) =>
-    new_slope_ph = not na(ph) ? slope : slope_ph
-    new_slope_pl = not na(pl) ? slope : slope_pl
-    [new_slope_ph, new_slope_pl]
-
-f_trendlines_updateTrendlines(ph, pl, upper, lower, slope_ph, slope_pl) =>
-    new_upper = not na(ph) ? ph : upper - slope_ph
-    new_lower = not na(pl) ? pl : lower + slope_pl
-    [new_upper, new_lower]
-
-f_trendlines_detectBreakouts(ph, pl, upper, lower, slope_ph, slope_pl, len, prev_upos, prev_dnos) =>
-    upos = not na(ph) ? 0 : close > upper - slope_ph * len ? 1 : prev_upos
-    dnos = not na(pl) ? 0 : close < lower + slope_pl * len ? 1 : prev_dnos
-    [upos, dnos]
-
-f_trendlines_updateLines(uptl, dntl, ph, pl, upper, lower, slope_ph, slope_pl, slope, n, offset, bp) =>
-    if not na(ph) and showExt
-        uptl.set_xy1(n - offset, bp ? ph : upper - slope_ph * length)
-        uptl.set_xy2(n - offset + 1, bp ? ph - slope : upper - slope_ph * (length + 1))
-    
-    if not na(pl) and showExt
-        dntl.set_xy1(n - offset, bp ? pl : lower + slope_pl * length)
-        dntl.set_xy2(n - offset + 1, bp ? pl + slope : lower + slope_pl * (length + 1))
-
-//==============================================================================
-// STATE VARIABLES
-//==============================================================================
+//-----------------------------------------------------------------------------}
+//Calculations
+//-----------------------------------------------------------------------------{
 var upper = 0.
 var lower = 0.
 var slope_ph = 0.
 var slope_pl = 0.
-var upos = 0
-var dnos = 0
 
 var offset = backpaint ? length : 0
-var uptl = line.new(na, na, na, na, color = upCss, style = line.style_dashed, extend = extend.right)
-var dntl = line.new(na, na, na, na, color = dnCss, style = line.style_dashed, extend = extend.right)
 
-//==============================================================================
-// CALCULATIONS
-//==============================================================================
 n = bar_index
 src = close
 
-// Detect pivots
-[ph, pl] = f_trendlines_detectPivots(src, length)
+ph = ta.pivothigh(src, length, length)
+pl = ta.pivotlow(src, length, length)
 
-// Calculate slope
-slope = f_trendlines_calculateSlope(calcMethod, src, length, mult)
+//Slope Calculation Method
+slope = switch calcMethod
+    'Atr'    => ta.atr(length) / length * mult
+    'Stdev'  => ta.stdev(src,length) / length * mult
+    'Linreg' => math.abs(ta.sma(src * n, length) - ta.sma(src, length) * ta.sma(n, length)) / ta.variance(n, length) / 2 * mult
 
-// Update slopes
-[temp_slope_ph, temp_slope_pl] = f_trendlines_updateSlopes(ph, pl, slope, slope_ph, slope_pl)
-slope_ph := temp_slope_ph
-slope_pl := temp_slope_pl
+//Get slopes and calculate trendlines
+slope_ph := not na(ph) ? slope : slope_ph
+slope_pl := not na(pl) ? slope : slope_pl
 
-// Update trendlines
-[temp_upper, temp_lower] = f_trendlines_updateTrendlines(ph, pl, upper, lower, slope_ph, slope_pl)
-upper := temp_upper
-lower := temp_lower
+upper := not na(ph) ? ph : upper - slope_ph
+lower := not na(pl) ? pl : lower + slope_pl
 
-// Detect breakouts
-[temp_upos, temp_dnos] = f_trendlines_detectBreakouts(ph, pl, upper, lower, slope_ph, slope_pl, length, upos, dnos)
-upos := temp_upos
-dnos := temp_dnos
+var upos = 0
+var dnos = 0
+upos := not na(ph) ? 0 : close > upper - slope_ph * length ? 1 : upos
+dnos := not na(pl) ? 0 : close < lower + slope_pl * length ? 1 : dnos
 
-// Update visual lines
-f_trendlines_updateLines(uptl, dntl, ph, pl, upper, lower, slope_ph, slope_pl, slope, n, offset, backpaint)
+//-----------------------------------------------------------------------------}
+//Extended Lines
+//-----------------------------------------------------------------------------{
+var uptl  = line.new(na,na,na,na, color = upCss, style = line.style_dashed, extend = extend.right)
+var dntl  = line.new(na,na,na,na, color = dnCss, style = line.style_dashed, extend = extend.right)
 
-//==============================================================================
-// PLOTS
-//==============================================================================
+if not na(ph) and showExt
+    uptl.set_xy1(n-offset, backpaint ? ph : upper - slope_ph * length)
+    uptl.set_xy2(n-offset+1, backpaint ? ph - slope : upper - slope_ph * (length+1))
+
+if not na(pl) and showExt
+    dntl.set_xy1(n-offset, backpaint ? pl : lower + slope_pl * length)
+    dntl.set_xy2(n-offset+1, backpaint ? pl + slope : lower + slope_pl * (length+1))
+
+//-----------------------------------------------------------------------------}
+//Plots
+//-----------------------------------------------------------------------------{
 plot(backpaint ? upper : upper - slope_ph * length, 'Upper', color = not na(ph) ? na : upCss, offset = -offset)
 plot(backpaint ? lower : lower + slope_pl * length, 'Lower', color = not na(pl) ? na : dnCss, offset = -offset)
 
+//Breakouts
 plotshape(upos > upos[1] ? low : na, "Upper Break"
   , shape.labelup
   , location.absolute
@@ -122,10 +88,24 @@ plotshape(dnos > dnos[1] ? high : na, "Lower Break"
   , textcolor = color.white
   , size = size.tiny)
 
-//==============================================================================
-// ALERTS
-//==============================================================================
+//-----------------------------------------------------------------------------}
+//Alerts
+//-----------------------------------------------------------------------------{
 alertcondition(upos > upos[1], 'Upward Breakout', 'Price broke the down-trendline upward')
 alertcondition(dnos > dnos[1], 'Downward Breakout', 'Price broke the up-trendline downward')
 
+//-----------------------------------------------------------------------------}
 
+
+// Start of TRAMA indicator
+trama_length = input.int(13, 'TRAMA Length')
+trama_src = input(close, 'TRAMA Source')
+trama_color = input.color(color.new(#FF00FF, 0), 'TRAMA Color')
+//----
+var ama = 0.
+hh = math.max(math.sign(ta.change(ta.highest(trama_length))), 0)
+ll = math.max(math.sign(ta.change(ta.lowest(trama_length)) * -1), 0)
+tc = math.pow(ta.sma((hh > 0 or ll > 0) ? 1 : 0, trama_length), 2)
+ama := nz(ama[1] + tc * (trama_src - ama[1]), trama_src)
+plot(ama, "TRAMA", color = trama_color, linewidth = 2)
+// End of TRAMA indicator

@@ -190,20 +190,24 @@ down = ta.rma(-math.min(ta.change(rsiSource), 0), rsiLength)
 rsi = down == 0 ? 100 : up == 0 ? 0 : 100 - 100 / (1 + up / down)
 
 findRsiPrice(level) =>
-    var float rsiRevPrice = na
-    RSRev = 100 / (-1 * level + 100) - 1
-    if level < rsi
-        upMARev = up * (1 - 1 / rsiLength)
-        downMARev = upMARev / RSRev
-        DOWNRev = (downMARev - down * (1 - 1 / rsiLength)) / (1 / rsiLength)
-        rsiRevPrice := rsiSource - DOWNRev
-        rsiRevPrice
-    else if level > rsi
-        downMARev = down * (1 - 1 / rsiLength)
-        upMARev = downMARev * RSRev
-        UPRev = (upMARev - up * (1 - 1 / rsiLength)) / (1 / rsiLength)
-        rsiRevPrice := rsiSource + UPRev
-        rsiRevPrice
+    levelClamped = math.max(1, math.min(99, level))
+    RSRev = levelClamped / (100 - levelClamped)
+    if math.abs(RSRev) > 1e10
+        na
+    else
+        ma_decay = 1 - 1 / rsiLength
+        if levelClamped < rsi
+            upMARev = up * ma_decay
+            downMARev = upMARev / RSRev
+            DOWNRev = (downMARev - down * ma_decay) * rsiLength
+            rsiSource - DOWNRev
+        else if levelClamped > rsi
+            downMARev = down * ma_decay
+            upMARev = downMARev * RSRev
+            UPRev = (upMARev - up * ma_decay) * rsiLength
+            rsiSource + UPRev
+        else
+            rsiSource
 
 var float highBullBand = na
 var float lowBullBand = na

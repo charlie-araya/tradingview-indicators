@@ -112,17 +112,188 @@ plot(ama, "TRAMA", color = trama_color, linewidth = 2)
 
 // Start of Multiple Ema 20/50/100/200 indicator
 
-ema_len1 = input.int(20, "EMA 1")
-ema_len2 = input.int(50, "EMA 2")
+ema_len1 = input.int(10, "EMA 1")
+ema_len2 = input.int(55, "EMA 2")
 //ema_len3 = input.int(100, title="EMA 3")
 ema_len4 = input.int(200, "EMA 4")
+
+ema1_color = input.color(color.green, 'EMA 1 Color')
+ema2_color = input.color(color.red, 'EMA 2 Color')
+//ema3_color = input.color(color.red, 'EMA 3 Color')
+ema4_color = input.color(color.blue, 'EMA 4 Color')
 
 M1 = ta.ema(close, ema_len1)
 M2 = ta.ema(close, ema_len2)
 //M3 = ta.ema(close, ema_len3)
 M4 = ta.ema(close, ema_len4)
 
-plot(M1, color = color.green, linewidth = 2)
-plot(M2, color = color.orange, linewidth = 2)
-//plot(M3, color = color.red, linewidth = 2)
-plot(M4, color = color.blue, linewidth = 2)
+plot(M1, color = ema1_color, linewidth = 1)
+plot(M2, color = ema2_color, linewidth = 1)
+//plot(M3, color = ema3_color, linewidth = 1)
+plot(M4, color = ema4_color, linewidth = 1)
+
+// Start of SMA (50/200) indicator
+sma50_color = input.color(color.white, 'SMA 50 Color')
+sma200_color = input.color(color.blue, 'SMA 200 Color')
+
+SMA50 = ta.sma(close, 50)
+SMA200 = ta.sma(close, 200)
+
+plot(SMA50, color=sma50_color, title="SMA(50)", linewidth = 2)
+plot(SMA200, color=sma200_color, title="SMA(200)", linewidth = 2)
+// End of SMA (50/200) indicator
+
+
+
+
+// Start of RSI Levels on Chart indicator
+rsiSource = input.source(title = 'RSI Source', defval = close, group = 'Rsi Pivot Points Settings', display = display.all - display.status_line - display.price_scale)
+
+rsiLength = input.int(title = 'RSI Length', defval = 14, minval = 2, group = 'Rsi Pivot Points Settings', display = display.all - display.status_line - display.price_scale)
+
+sob = input.float(title = 'RSI Extreme OB', defval = 80, minval = 0.0, maxval = 100.0, display = display.all - display.status_line - display.price_scale)
+ob = input.float(title = 'RSI Overbought', defval = 70, minval = 0.0, maxval = 100.0, display = display.all - display.status_line - display.price_scale)
+bulls = input.float(title = 'RSI Bullish Zone Start', defval = 60, minval = 0.0, maxval = 100.0, display = display.all - display.status_line - display.price_scale)
+midlevel = input.float(title = 'RSI Middle Level', defval = 50.0, minval = 0.0, maxval = 100.0, display = display.all - display.status_line - display.price_scale)
+bears = input.float(title = 'RSI Bearish Zone Start', defval = 40, minval = 0.0, maxval = 100.0, display = display.all - display.status_line - display.price_scale)
+os = input.float(title = 'RSI Ovesold Level', defval = 30, minval = 0.0, maxval = 100.0, display = display.all - display.status_line - display.price_scale)
+sos = input.float(title = 'RSI Extreme OS', defval = 20, minval = 0.0, maxval = 100.0, display = display.all - display.status_line - display.price_scale)
+
+labelDistance = input.int(15, 'Labels Distance From Current Price', group = 'Rsi Pivot Points Settings', display = display.all - display.status_line - display.price_scale)
+
+hideLabels = input.bool(false, title = 'Hide Rsi Pivot Labels', group = 'Rsi Pivot Points Settings', display = display.all - display.status_line - display.price_scale)
+
+styleOption = input.string('solid (─)', title = 'Line Style', options = ['solid (─)', 'dotted (┈)', 'dashed (╌)', 'arrow left (←)', 'arrow right (→)', 'arrows both (↔)'], group = 'Rsi Pivot Points Settings', display = display.all - display.status_line - display.price_scale)
+
+lineStyle = styleOption == 'dotted (┈)' ? line.style_dotted : styleOption == 'dashed (╌)' ? line.style_dashed : styleOption == 'arrow left (←)' ? line.style_arrow_left : styleOption == 'arrow right (→)' ? line.style_arrow_right : styleOption == 'arrows both (↔)' ? line.style_arrow_both : line.style_solid
+
+r1color = input.color(#d53e4f, 'Rsi Extreme Overbought Color', group = 'Rsi Pivot Points Settings', display = display.all - display.status_line - display.price_scale)
+r2color = input.color(#fdae61, 'Rsi Overbought Color', group = 'Rsi Pivot Points Settings', display = display.all - display.status_line - display.price_scale)
+r3color = input.color(#66c2a5, 'Rsi Bullish zone start Color', group = 'Rsi Pivot Points Settings', display = display.all - display.status_line - display.price_scale)
+nColor = input.color(#abdda4, 'Rsi Neutral Color', group = 'Rsi Pivot Points Settings', display = display.all - display.status_line - display.price_scale)
+r4color = input.color(#fee08b, 'Rsi Bearish zone start Color', group = 'Rsi Pivot Points Settings', display = display.all - display.status_line - display.price_scale)
+r5color = input.color(#fdae61, 'Rsi Oversold Color', group = 'Rsi Pivot Points Settings', display = display.all - display.status_line - display.price_scale)
+r6color = input.color(#d53e4f, 'Rsi Extreme Oversold Color', group = 'Rsi Pivot Points Settings', display = display.all - display.status_line - display.price_scale)
+
+//Pivot points 
+
+var ress1 = line.new(x1 = na, y1 = na, x2 = na, y2 = na, color = r1color, style = lineStyle, width = 1)
+var ress2 = line.new(x1 = na, y1 = na, x2 = na, y2 = na, color = r2color, style = lineStyle, width = 1)
+var res3 = line.new(x1 = na, y1 = na, x2 = na, y2 = na, color = r3color, style = lineStyle, width = 1)
+var midrsi = line.new(x1 = na, y1 = na, x2 = na, y2 = na, color = nColor, style = lineStyle, width = 1)
+var res4 = line.new(x1 = na, y1 = na, x2 = na, y2 = na, color = r4color, style = lineStyle, width = 1)
+var res5 = line.new(x1 = na, y1 = na, x2 = na, y2 = na, color = r5color, style = lineStyle, width = 1)
+var res6 = line.new(x1 = na, y1 = na, x2 = na, y2 = na, color = r6color, style = lineStyle, width = 1)
+
+up = ta.rma(math.max(ta.change(rsiSource), 0), rsiLength)
+down = ta.rma(-math.min(ta.change(rsiSource), 0), rsiLength)
+rsi = down == 0 ? 100 : up == 0 ? 0 : 100 - 100 / (1 + up / down)
+
+findRsiPrice(level) =>
+    var float rsiRevPrice = na
+    RSRev = 100 / (-1 * level + 100) - 1
+    if level < rsi
+        upMARev = up * (1 - 1 / rsiLength)
+        downMARev = upMARev / RSRev
+        DOWNRev = (downMARev - down * (1 - 1 / rsiLength)) / (1 / rsiLength)
+        rsiRevPrice := rsiSource - DOWNRev
+        rsiRevPrice
+    else if level > rsi
+        downMARev = down * (1 - 1 / rsiLength)
+        upMARev = downMARev * RSRev
+        UPRev = (upMARev - up * (1 - 1 / rsiLength)) / (1 / rsiLength)
+        rsiRevPrice := rsiSource + UPRev
+        rsiRevPrice
+
+var float highBullBand = na
+var float lowBullBand = na
+var float highBearBand = na
+var float lowBearBand = na
+
+highBullBandPlot = findRsiPrice(sob)
+overBoughtRsi = findRsiPrice(ob)
+BullsBandPlot = findRsiPrice(bulls)
+midBandPlot = findRsiPrice(midlevel)
+BearsBandPlot = findRsiPrice(bears)
+overSoldRsi = findRsiPrice(os)
+lowestBearBandPlot = findRsiPrice(sos)
+
+
+
+line.set_xy1(id = ress1, x = bar_index, y = highBullBandPlot)
+line.set_xy2(id = ress1, x = bar_index + labelDistance, y = highBullBandPlot)
+
+line.set_xy1(id = ress2, x = bar_index, y = overBoughtRsi)
+line.set_xy2(id = ress2, x = bar_index + labelDistance, y = overBoughtRsi)
+
+line.set_xy1(id = res3, x = bar_index, y = BullsBandPlot)
+line.set_xy2(id = res3, x = bar_index + labelDistance, y = BullsBandPlot)
+
+line.set_xy1(id = midrsi, x = bar_index, y = midBandPlot)
+line.set_xy2(id = midrsi, x = bar_index + labelDistance, y = midBandPlot)
+
+line.set_xy1(id = res4, x = bar_index, y = BearsBandPlot)
+line.set_xy2(id = res4, x = bar_index + labelDistance, y = BearsBandPlot)
+
+line.set_xy1(id = res5, x = bar_index, y = overSoldRsi)
+line.set_xy2(id = res5, x = bar_index + labelDistance, y = overSoldRsi)
+
+line.set_xy1(id = res6, x = bar_index, y = lowestBearBandPlot)
+line.set_xy2(id = res6, x = bar_index + labelDistance, y = lowestBearBandPlot)
+
+if hideLabels == false
+
+
+    r11 = label.new(bar_index + labelDistance, highBullBandPlot, 'RSI ' + str.tostring(math.round_to_mintick(sob)) + ' : ' + str.tostring(math.round_to_mintick(highBullBandPlot)), color = #00000000, textcolor = r1color, style = label.style_label_left, size = size.normal)
+    r22 = label.new(bar_index + labelDistance, overBoughtRsi, 'RSI ' + str.tostring(math.round_to_mintick(ob)) + ' : ' + str.tostring(math.round_to_mintick(overBoughtRsi)), color = #00000000, textcolor = r2color, style = label.style_label_left, size = size.normal)
+    r33 = label.new(bar_index + labelDistance, BullsBandPlot, 'RSI ' + str.tostring(math.round_to_mintick(bulls)) + ' :  ' + str.tostring(math.round_to_mintick(BullsBandPlot)), color = #00000000, textcolor = r3color, style = label.style_label_left, size = size.normal)
+    r44 = label.new(bar_index + labelDistance, midBandPlot, 'RSI ' + str.tostring(math.round_to_mintick(midlevel)) + ' : ' + str.tostring(math.round_to_mintick(midBandPlot)), color = #00000000, textcolor = nColor, style = label.style_label_left, size = size.normal)
+    r55 = label.new(bar_index + labelDistance, BearsBandPlot, 'RSI ' + str.tostring(math.round_to_mintick(bears)) + ' : ' + str.tostring(math.round_to_mintick(BearsBandPlot)), color = #00000000, textcolor = r4color, style = label.style_label_left, size = size.normal)
+    r66 = label.new(bar_index + labelDistance, overSoldRsi, 'RSI ' + str.tostring(math.round_to_mintick(os)) + ' :  ' + str.tostring(math.round_to_mintick(overSoldRsi)), color = #00000000, textcolor = r5color, style = label.style_label_left, size = size.normal)
+    r77 = label.new(bar_index + labelDistance, lowestBearBandPlot, 'RSI ' + str.tostring(math.round_to_mintick(sos)) + ' : ' + str.tostring(math.round_to_mintick(lowestBearBandPlot)), color = #00000000, textcolor = r6color, style = label.style_label_left, size = size.normal)
+
+    label.delete(r11[1])
+    label.delete(r22[1])
+    label.delete(r33[1])
+    label.delete(r44[1])
+    label.delete(r55[1])
+    label.delete(r66[1])
+    label.delete(r77[1])
+
+// Create alert condition
+
+rsiOverbought = rsi > ob and rsi[1] < ob
+rsiXOverbought = rsi > sob and rsi[1] < sob
+rsiOversold = rsi < os and rsi[1] > os
+rsiXOversold = rsi < sos and rsi[1] > sos
+rsiBullish = rsi > bulls and rsi[1] < bulls
+rsiBearish = rsi < bears and rsi[1] > bears
+
+
+alertcondition(condition = rsiBullish, title = 'Alert for RSI Bullish Zone', message = 'RSI Crossed Above Bull Zone Start')
+
+alertcondition(condition = rsiBearish, title = 'Alert for RSI Bearish Zone', message = 'RSI Crossed Bellow Bearish Zone Start')
+
+alertcondition(condition = rsiOverbought, title = 'Alert for RSI Overbought', message = 'RSI Overbought')
+
+alertcondition(condition = rsiXOverbought, title = 'Alert for RSI Extreme Overbought', message = 'RSI Extreme Overbought')
+
+alertcondition(condition = rsiOversold, title = 'Alert for RSI Oversold', message = 'RSI Oversold')
+
+alertcondition(condition = rsiXOversold, title = 'Alert for RSI Extreme Oversold', message = 'RSI Extreme Oversold')
+
+rsiAbove50 = rsi > 50 and rsi[1] <= 50
+rsiBellowe50 = rsi < 50 and rsi[1] >= 50
+
+alertcondition(condition = rsiAbove50, title = 'Alert for RSI Crossing Above 50', message = 'RSI Crossed Above 50')
+
+alertcondition(condition = rsiBellowe50, title = 'Alert for RSI Crossing Bellow 50', message = 'RSI Crossed Bellow RSI 50')
+
+rsiplus50 = midBandPlot > midBandPlot[1] and midBandPlot[1] <= midBandPlot[2]
+rsiminus50 = midBandPlot < midBandPlot[1] and midBandPlot[1] >= midBandPlot[2]
+
+alertcondition(condition = rsiplus50, title = 'Alert for RSI Reverse 50 Line Rising', message = 'RSI Reverse 50 Line Rising')
+
+alertcondition(condition = rsiminus50, title = 'Alert for RSI Reverse 50 Line Falling', message = 'RSI Reverse 50 Line Falling')
+
+// End of RSI Levels on Chart indicator

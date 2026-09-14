@@ -5,7 +5,7 @@
 indicator("Estrategia de Charlie", "Estrategia de Charlie", overlay = true)
 
 // Start of TRAMA indicator
-trama_length = input.int(13, 'TRAMA Length')
+trama_length = input.int(99, 'TRAMA Length')
 trama_src = input(close, 'TRAMA Source')
 trama_color = input.color(color.new(#FF00FF, 0), 'TRAMA Color')
 //----
@@ -17,15 +17,22 @@ ama := nz(ama[1] + tc * (trama_src - ama[1]), trama_src)
 plot(ama, "TRAMA", color = trama_color, linewidth = 2)
 // End of TRAMA indicator
 
+// Start of Hull Moving Average
+hma_length = input.int(21, "HMA Length", minval = 2)
+hma_src    = input(close, "HMA Source")
+hullma = ta.wma(2*ta.wma(hma_src, hma_length/2)-ta.wma(hma_src, hma_length), math.floor(math.sqrt(hma_length)))
+plot(hullma, "HMA", color = color.blue)
+// End of Hull Moving Average
+
 // Start of Multiple Ema 20/50/100/200 indicator
 
-ema_len1 = input.int(10, "EMA 1")
-ema_len2 = input.int(55, "EMA 2")
+ema_len1 = input.int(20, "EMA 1")
+ema_len2 = input.int(50, "EMA 2")
 //ema_len3 = input.int(100, title="EMA 3")
 ema_len4 = input.int(200, "EMA 4")
 
 ema1_color = input.color(color.green, 'EMA 1 Color')
-ema2_color = input.color(color.red, 'EMA 2 Color')
+ema2_color = input.color(color.orange, 'EMA 2 Color')
 //ema3_color = input.color(color.red, 'EMA 3 Color')
 ema4_color = input.color(color.blue, 'EMA 4 Color')
 
@@ -34,21 +41,25 @@ M2 = ta.ema(close, ema_len2)
 //M3 = ta.ema(close, ema_len3)
 M4 = ta.ema(close, ema_len4)
 
-plot(M1, color = ema1_color, linewidth = 1)
-plot(M2, color = ema2_color, linewidth = 1)
+//plot(M1, color = ema1_color, linewidth = 1)
+//plot(M2, color = ema2_color, linewidth = 1)
 //plot(M3, color = ema3_color, linewidth = 1)
-plot(M4, color = ema4_color, linewidth = 1)
+//plot(M4, color = ema4_color, linewidth = 1)
+// End of Multiple Ema 20/50/100/200 indicator
+
+
 
 // Start of SMA (50/200) indicator
-sma50_color = input.color(color.white, 'SMA 50 Color')
-sma200_color = input.color(color.blue, 'SMA 200 Color')
+// sma50_color = input.color(color.white, 'SMA 50 Color')
+// sma200_color = input.color(color.blue, 'SMA 200 Color')
 
-SMA50 = ta.sma(close, 50)
-SMA200 = ta.sma(close, 200)
+// SMA50 = ta.sma(close, 50)
+// SMA200 = ta.sma(close, 200)
 
-plot(SMA50, color=sma50_color, title="SMA(50)", linewidth = 2)
-plot(SMA200, color=sma200_color, title="SMA(200)", linewidth = 2)
+// plot(SMA50, color=sma50_color, title="SMA(50)", linewidth = 2)
+// plot(SMA200, color=sma200_color, title="SMA(200)", linewidth = 2)
 // End of SMA (50/200) indicator
+
 
 
 

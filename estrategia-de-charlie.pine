@@ -219,3 +219,99 @@ alertcondition(condition = rsiplus50, title = 'Alert for RSI Reverse 50 Line Ris
 alertcondition(condition = rsiminus50, title = 'Alert for RSI Reverse 50 Line Falling', message = 'RSI Reverse 50 Line Falling')
 
 // End of RSI Levels on Chart indicator
+
+// Start indicator Trendlines with Breaks [LuxAlgo]
+
+//------------------------------------------------------------------------------
+//Settings
+//-----------------------------------------------------------------------------{
+trendlines_length = input.int(14, 'Swing Detection Lookback')
+trendlines_mult = input.float(1., 'Slope', minval = 0, step = .1)
+trendlines_calcMethod = input.string('Atr', 'Slope Calculation Method', options = ['Atr','Stdev','Linreg'])
+trendlines_backpaint = input(true, tooltip = 'Backpainting offset displayed elements in the past. Disable backpainting to see real time information returned by the indicator.')
+
+//Style
+trendlines_upCss = input.color(color.teal, 'Up Trendline Color', group = 'Style')
+trendlines_dnCss = input.color(color.red, 'Down Trendline Color', group = 'Style')
+trendlines_showExt = input(true, 'Show Extended Lines')
+
+//-----------------------------------------------------------------------------}
+//Calculations
+//-----------------------------------------------------------------------------{
+var upper = 0.
+var lower = 0.
+var slope_ph = 0.
+var slope_pl = 0.
+
+var offset = trendlines_backpaint ? trendlines_length : 0
+
+n = bar_index
+src = close
+
+ph = ta.pivothigh(trendlines_length, trendlines_length)
+pl = ta.pivotlow(trendlines_length, trendlines_length)
+
+//Slope Calculation Method
+slope = switch trendlines_calcMethod
+    'Atr'    => ta.atr(trendlines_length) / trendlines_length * trendlines_mult
+    'Stdev'  => ta.stdev(src,trendlines_length) / trendlines_length * trendlines_mult
+    'Linreg' => math.abs(ta.sma(src * n, trendlines_length) - ta.sma(src, trendlines_length) * ta.sma(n, trendlines_length)) / ta.variance(n, trendlines_length) / 2 * trendlines_mult
+
+//Get slopes and calculate trendlines
+slope_ph := not na(ph) ? slope : slope_ph
+slope_pl := not na(pl) ? slope : slope_pl
+
+upper := not na(ph) ? ph : upper - slope_ph
+lower := not na(pl) ? pl : lower + slope_pl
+
+var upos = 0
+var dnos = 0
+upos := not na(ph) ? 0 : close > upper - slope_ph * trendlines_length ? 1 : upos
+dnos := not na(pl) ? 0 : close < lower + slope_pl * trendlines_length ? 1 : dnos
+
+//-----------------------------------------------------------------------------}
+//Extended Lines
+//-----------------------------------------------------------------------------{
+var uptl  = line.new(na,na,na,na, color = trendlines_upCss, style = line.style_dashed, extend = extend.right)
+var dntl  = line.new(na,na,na,na, color = trendlines_dnCss, style = line.style_dashed, extend = extend.right)
+
+if not na(ph) and trendlines_showExt
+    uptl.set_xy1(n-offset, trendlines_backpaint ? ph : upper - slope_ph * trendlines_length)
+    uptl.set_xy2(n-offset+1, trendlines_backpaint ? ph - slope : upper - slope_ph * (trendlines_length+1))
+
+if not na(pl) and trendlines_showExt
+    dntl.set_xy1(n-offset, trendlines_backpaint ? pl : lower + slope_pl * trendlines_length)
+    dntl.set_xy2(n-offset+1, trendlines_backpaint ? pl + slope : lower + slope_pl * (trendlines_length+1))
+
+//-----------------------------------------------------------------------------}
+//Plots
+//-----------------------------------------------------------------------------{
+plot(trendlines_backpaint ? upper : upper - slope_ph * trendlines_length, 'Upper', color = not na(ph) ? na : trendlines_upCss, offset = -offset)
+plot(trendlines_backpaint ? lower : lower + slope_pl * trendlines_length, 'Lower', color = not na(pl) ? na : trendlines_dnCss, offset = -offset)
+
+//Breakouts
+plotshape(upos > upos[1] ? low : na, "Upper Break"
+    , shape.labelup
+    , location.absolute
+    , trendlines_upCss
+    , text = "T"
+    , textcolor = color.white
+    , size = size.tiny)
+
+plotshape(dnos > dnos[1] ? high : na, "Lower Break"
+    , shape.labeldown
+    , location.absolute
+    , trendlines_dnCss
+    , text = "T"
+    , textcolor = color.white
+    , size = size.tiny)
+
+//-----------------------------------------------------------------------------}
+//Alerts
+//-----------------------------------------------------------------------------{
+alertcondition(upos > upos[1], 'Upward Breakout', 'Price broke the down-trendline upward')
+alertcondition(dnos > dnos[1], 'Downward Breakout', 'Price broke the up-trendline downward')
+
+//-----------------------------------------------------------------------------}
+
+// End indicator Trendlines with Breaks [LuxAlgo]

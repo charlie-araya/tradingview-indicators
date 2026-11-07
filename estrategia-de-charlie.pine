@@ -2,316 +2,168 @@
 // © LuxAlgo
 
 //@version=6
-indicator("Estrategia de Charlie", "Estrategia de Charlie", overlay = true)
-
-// Start of TRAMA indicator
-trama_length = input.int(99, 'TRAMA Length')
-trama_src = input(close, 'TRAMA Source')
-trama_color = input.color(color.new(#FF00FF, 0), 'TRAMA Color')
-//----
-var ama = 0.
-hh = math.max(math.sign(ta.change(ta.highest(trama_length))), 0)
-ll = math.max(math.sign(ta.change(ta.lowest(trama_length)) * -1), 0)
-tc = math.pow(ta.sma((hh > 0 or ll > 0) ? 1 : 0, trama_length), 2)
-ama := nz(ama[1] + tc * (trama_src - ama[1]), trama_src)
-plot(ama, "TRAMA", color = trama_color, linewidth = 2)
-// End of TRAMA indicator
-
-// Start of Hull Moving Average
-hma_length = input.int(21, "HMA Length", minval = 2)
-hma_src    = input(close, "HMA Source")
-hullma = ta.wma(2*ta.wma(hma_src, hma_length/2)-ta.wma(hma_src, hma_length), math.floor(math.sqrt(hma_length)))
-plot(hullma, "HMA", color = color.blue)
-// End of Hull Moving Average
+indicator("Estrategia de Charlie", "Estrategia de Charlie", overlay = true, max_lines_count = 500, max_labels_count = 500)
 
 // Start of Multiple Ema 20/50/100/200 indicator
-
-ema_len1 = input.int(20, "EMA 1")
-ema_len2 = input.int(50, "EMA 2")
-//ema_len3 = input.int(100, title="EMA 3")
-ema_len4 = input.int(200, "EMA 4")
-
-ema1_color = input.color(color.green, 'EMA 1 Color')
-ema2_color = input.color(color.orange, 'EMA 2 Color')
-//ema3_color = input.color(color.red, 'EMA 3 Color')
-ema4_color = input.color(color.blue, 'EMA 4 Color')
-
-M1 = ta.ema(close, ema_len1)
-M2 = ta.ema(close, ema_len2)
-//M3 = ta.ema(close, ema_len3)
-M4 = ta.ema(close, ema_len4)
-
+// ema_len1 = input.int(20, "EMA 1")
+// ema_len2 = input.int(50, "EMA 2")
+// //ema_len3 = input.int(100, title="EMA 3")
+// ema_len4 = input.int(200, "EMA 4")
+// ema1_color = input.color(color.green, 'EMA 1 Color')
+// ema2_color = input.color(color.orange, 'EMA 2 Color')
+// //ema3_color = input.color(color.red, 'EMA 3 Color')
+// ema4_color = input.color(color.blue, 'EMA 4 Color')
+// M1 = ta.ema(close, ema_len1)
+// M2 = ta.ema(close, ema_len2)
+// //M3 = ta.ema(close, ema_len3)
+// M4 = ta.ema(close, ema_len4)
 //plot(M1, color = ema1_color, linewidth = 1)
 //plot(M2, color = ema2_color, linewidth = 1)
 //plot(M3, color = ema3_color, linewidth = 1)
 //plot(M4, color = ema4_color, linewidth = 1)
 // End of Multiple Ema 20/50/100/200 indicator
 
-
-
 // Start of SMA (50/200) indicator
 // sma50_color = input.color(color.white, 'SMA 50 Color')
 // sma200_color = input.color(color.blue, 'SMA 200 Color')
-
 // SMA50 = ta.sma(close, 50)
 // SMA200 = ta.sma(close, 200)
-
 // plot(SMA50, color=sma50_color, title="SMA(50)", linewidth = 2)
 // plot(SMA200, color=sma200_color, title="SMA(200)", linewidth = 2)
 // End of SMA (50/200) indicator
 
+//indicator(title='Swing Points', shorttitle='Swing H/L', overlay=true, max_lines_count=500, max_labels_count=500)
+len = input.int(title='Length', defval=5, minval=1)
+
+point_max = input.int(title='Maximum Points Displayed', defval=50, minval=0, maxval=250)
+
+show_high = input.bool(title='High', defval=true, inline='show', group='Show pivots?')
+show_low = input.bool(title='Low', defval=true, inline='show', group='Show pivots?')
+show_lines = input.bool(title='Lines', defval=false, inline='show', group='Show pivots?')
+
+del_high = input.bool(title='High', defval=true, inline='del', group='Delete crossed pivots?')
+del_low = input.bool(title='Low', defval=true, inline='del', group='Delete crossed pivots?')
+
+color_high = input.color(title='High', defval=color.new(color.white, 25), inline='style', group='Label style')
+style_high_option = input.string(title='', defval='Triangle down (▼)', options=['Triangle up (▲)', 'Triangle down (▼)', 'Arrow up (↑)', 'Arrow down (↓)', 'Label up (⬆)', 'Label down (⬇)', 'Plus (+)', 'Cross (⨯)', 'Circle (●)', 'Diamond (◆)', 'Flag (⚑)', 'Square (■)', 'None'], inline='style', group='Label style')
+color_low = input.color(title='Low', defval=color.new(color.white, 25), inline='style', group='Label style')
+style_low_option = input.string(title='', defval='Triangle up (▲)', options=['Triangle up (▲)', 'Triangle down (▼)', 'Arrow up (↑)', 'Arrow down (↓)', 'Label up (⬆)', 'Label down (⬇)', 'Plus (+)', 'Cross (⨯)', 'Circle (●)', 'Diamond (◆)', 'Flag (⚑)', 'Square (■)', 'None'], inline='style', group='Label style')
+
+line_high_color = input.color(title='High', defval=color.new(color.white, 25), inline='line style', group='Line style')
+line_high_style_option = input.string(title='', defval='solid (─)', options=['solid (─)', 'dotted (┈)', 'dashed (╌)', 'arrow left (←)', 'arrow right (→)', 'arrows both (↔)'], inline='line style', group='Line style')
+line_low_color = input.color(title='Low', defval=color.new(color.white, 25), inline='line style', group='Line style')
+line_low_style_option = input.string(title='', defval='solid (─)', options=['solid (─)', 'dotted (┈)', 'dashed (╌)', 'arrow left (←)', 'arrow right (→)', 'arrows both (↔)'], inline='line style', group='Line style')
+line_crossed_style_option = input.string(title='Crossed Line', defval='dotted (┈)', options=['solid (─)', 'dotted (┈)', 'dashed (╌)', 'arrow left (←)', 'arrow right (→)', 'arrows both (↔)'], inline='line style', group='Line style')
+
+var style_high = (style_high_option == 'Triangle up (▲)') ? label.style_triangleup :
+     (style_high_option == 'Triangle down (▼)') ? label.style_triangledown :
+     (style_high_option == 'Arrow up (↑)') ? label.style_arrowup :
+     (style_high_option == 'Arrow down (↓)') ? label.style_arrowdown :
+     (style_high_option == 'Label up (⬆)') ? label.style_label_up :
+     (style_high_option == 'Label down (⬇)') ? label.style_label_down :
+     (style_high_option == 'Plus (+)') ? label.style_cross:
+     (style_high_option == 'Cross (⨯)') ? label.style_xcross :
+     (style_high_option == 'Circle (●)') ? label.style_circle :
+     (style_high_option == 'Diamond (◆)') ? label.style_diamond :
+     (style_high_option == 'Flag (⚑)') ? label.style_flag :
+     (style_high_option == 'Square (■)') ? label.style_square :
+     (style_high_option == 'None') ? label.style_none :
+         label.style_triangledown
+
+var style_low = (style_low_option == 'Triangle up (▲)') ? label.style_triangleup :
+     (style_low_option == 'Triangle down (▼)') ? label.style_triangledown :
+     (style_low_option == 'Arrow up (↑)') ? label.style_arrowup :
+     (style_low_option == 'Arrow down (↓)') ? label.style_arrowdown :
+     (style_low_option == 'Label up (⬆)') ? label.style_label_up :
+     (style_low_option == 'Label down (⬇)') ? label.style_label_down :
+     (style_low_option == 'Plus (+)') ? label.style_cross:
+     (style_low_option == 'Cross (⨯)') ? label.style_xcross :
+     (style_low_option == 'Circle (●)') ? label.style_circle :
+     (style_low_option == 'Diamond (◆)') ? label.style_diamond :
+     (style_low_option == 'Flag (⚑)') ? label.style_flag :
+     (style_low_option == 'Square (■)') ? label.style_square :
+     (style_low_option == 'None') ? label.style_none :
+         label.style_triangleup
+
+var line_high_style = (line_high_style_option == 'dotted (┈)') ? line.style_dotted :
+     (line_high_style_option == 'dashed (╌)') ? line.style_dashed :
+     (line_high_style_option == 'arrow left (←)') ? line.style_arrow_left :
+     (line_high_style_option == 'arrow right (→)') ? line.style_arrow_right :
+     (line_high_style_option == 'arrows both (↔)') ? line.style_arrow_both :
+         line.style_solid
+
+var line_low_style = (line_low_style_option == 'dotted (┈)') ? line.style_dotted :
+     (line_low_style_option == 'dashed (╌)') ? line.style_dashed :
+     (line_low_style_option == 'arrow left (←)') ? line.style_arrow_left :
+     (line_low_style_option == 'arrow right (→)') ? line.style_arrow_right :
+     (line_low_style_option == 'arrows both (↔)') ? line.style_arrow_both :
+         line.style_solid
+
+var line_crossed_style = (line_crossed_style_option == 'solid (─)') ? line.style_solid :
+     (line_crossed_style_option == 'dashed (╌)') ? line.style_dashed :
+     (line_crossed_style_option == 'arrow left (←)') ? line.style_arrow_left :
+     (line_crossed_style_option == 'arrow right (→)') ? line.style_arrow_right :
+     (line_crossed_style_option == 'arrows both (↔)') ? line.style_arrow_both :
+         line.style_dotted
+
+var label[] high_labels = array.new_label()
+var label[] low_labels = array.new_label()
+var line[] high_lines = array.new_line()
+var line[] low_lines = array.new_line()
+
+replot_line(lines) =>
+    if array.size(lines) > 0
+        for i = array.size(lines) - 1 to 0 by 1
+            line_ = array.get(lines, i)
+            y1 = line.get_y1(line_)
+            if bar_index == line.get_x2(line_) and not( high > y1 and low < y1 )
+                line.set_x2(line_, bar_index + 1)
+            else
+                line.set_style(line_, line_crossed_style)
+
+pivot_high = ta.pivothigh(len, len)
+if show_high and not na(pivot_high)
+    array.push(high_labels, label.new(bar_index - len, high[len], yloc=yloc.abovebar, color=color_high, style=style_high, size=size.auto))
+    if show_lines
+        array.push(high_lines, line.new(x1=bar_index - len, y1=high[len], x2=bar_index, y2=high[len], color=line_high_color, style=line_high_style))
+
+pivot_low = ta.pivotlow(len, len)
+if show_low and not na(pivot_low)
+    array.push(low_labels, label.new(bar_index - len, low[len], yloc=yloc.belowbar, color=color_low, style=style_low, size=size.auto))
+    if show_lines
+        array.push(low_lines, line.new(x1=bar_index - len, y1=low[len], x2=bar_index, y2=low[len], color=line_low_color, style=line_low_style))
+
+if array.size(high_labels) > 0
+    for i = array.size(high_labels) - 1 to 0
+        if del_high and high > label.get_y(array.get(high_labels, i))
+            label.delete(array.get(high_labels, i))
+            array.remove(high_labels, i)
+            if show_lines
+                line.delete(array.get(high_lines, i))
+                array.remove(high_lines, i)
+
+if array.size(low_labels) > 0
+    for i = array.size(low_labels) - 1 to 0
+        if del_low and low < label.get_y(array.get(low_labels, i))
+            label.delete(array.get(low_labels, i))
+            array.remove(low_labels, i)
+            if show_lines
+                line.delete(array.get(low_lines, i))
+                array.remove(low_lines, i)
+
+if array.size(high_labels) > point_max
+    label.delete(array.shift(high_labels))
+    if show_lines
+        line.delete(array.shift(high_lines))
+
+if array.size(low_labels) > point_max
+    label.delete(array.shift(low_labels))
+    if show_lines
+        line.delete(array.shift(low_lines))
+
+if show_lines
+    replot_line(high_lines)
+    replot_line(low_lines)
 
 
 
-
-// Start of RSI Levels on Chart indicator
-rsiSource = input.source(title = 'RSI Source', defval = close, group = 'Rsi Pivot Points Settings', display = display.all - display.status_line - display.price_scale)
-
-rsiLength = input.int(title = 'RSI Length', defval = 14, minval = 2, group = 'Rsi Pivot Points Settings', display = display.all - display.status_line - display.price_scale)
-
-sob = input.float(title = 'RSI Extreme OB', defval = 80, minval = 0.0, maxval = 100.0, display = display.all - display.status_line - display.price_scale)
-ob = input.float(title = 'RSI Overbought', defval = 70, minval = 0.0, maxval = 100.0, display = display.all - display.status_line - display.price_scale)
-bulls = input.float(title = 'RSI Bullish Zone Start', defval = 60, minval = 0.0, maxval = 100.0, display = display.all - display.status_line - display.price_scale)
-midlevel = input.float(title = 'RSI Middle Level', defval = 50.0, minval = 0.0, maxval = 100.0, display = display.all - display.status_line - display.price_scale)
-bears = input.float(title = 'RSI Bearish Zone Start', defval = 40, minval = 0.0, maxval = 100.0, display = display.all - display.status_line - display.price_scale)
-os = input.float(title = 'RSI Ovesold Level', defval = 30, minval = 0.0, maxval = 100.0, display = display.all - display.status_line - display.price_scale)
-sos = input.float(title = 'RSI Extreme OS', defval = 20, minval = 0.0, maxval = 100.0, display = display.all - display.status_line - display.price_scale)
-
-labelDistance = input.int(15, 'Labels Distance From Current Price', group = 'Rsi Pivot Points Settings', display = display.all - display.status_line - display.price_scale)
-
-hideLabels = input.bool(false, title = 'Hide Rsi Pivot Labels', group = 'Rsi Pivot Points Settings', display = display.all - display.status_line - display.price_scale)
-
-styleOption = input.string('solid (─)', title = 'Line Style', options = ['solid (─)', 'dotted (┈)', 'dashed (╌)', 'arrow left (←)', 'arrow right (→)', 'arrows both (↔)'], group = 'Rsi Pivot Points Settings', display = display.all - display.status_line - display.price_scale)
-
-lineStyle = styleOption == 'dotted (┈)' ? line.style_dotted : styleOption == 'dashed (╌)' ? line.style_dashed : styleOption == 'arrow left (←)' ? line.style_arrow_left : styleOption == 'arrow right (→)' ? line.style_arrow_right : styleOption == 'arrows both (↔)' ? line.style_arrow_both : line.style_solid
-
-r1color = input.color(#d53e4f, 'Rsi Extreme Overbought Color', group = 'Rsi Pivot Points Settings', display = display.all - display.status_line - display.price_scale)
-r2color = input.color(#fdae61, 'Rsi Overbought Color', group = 'Rsi Pivot Points Settings', display = display.all - display.status_line - display.price_scale)
-r3color = input.color(#66c2a5, 'Rsi Bullish zone start Color', group = 'Rsi Pivot Points Settings', display = display.all - display.status_line - display.price_scale)
-nColor = input.color(#abdda4, 'Rsi Neutral Color', group = 'Rsi Pivot Points Settings', display = display.all - display.status_line - display.price_scale)
-r4color = input.color(#fee08b, 'Rsi Bearish zone start Color', group = 'Rsi Pivot Points Settings', display = display.all - display.status_line - display.price_scale)
-r5color = input.color(#fdae61, 'Rsi Oversold Color', group = 'Rsi Pivot Points Settings', display = display.all - display.status_line - display.price_scale)
-r6color = input.color(#d53e4f, 'Rsi Extreme Oversold Color', group = 'Rsi Pivot Points Settings', display = display.all - display.status_line - display.price_scale)
-
-//Pivot points 
-
-var ress1 = line.new(x1 = na, y1 = na, x2 = na, y2 = na, color = r1color, style = lineStyle, width = 1)
-var ress2 = line.new(x1 = na, y1 = na, x2 = na, y2 = na, color = r2color, style = lineStyle, width = 1)
-var res3 = line.new(x1 = na, y1 = na, x2 = na, y2 = na, color = r3color, style = lineStyle, width = 1)
-var midrsi = line.new(x1 = na, y1 = na, x2 = na, y2 = na, color = nColor, style = lineStyle, width = 1)
-var res4 = line.new(x1 = na, y1 = na, x2 = na, y2 = na, color = r4color, style = lineStyle, width = 1)
-var res5 = line.new(x1 = na, y1 = na, x2 = na, y2 = na, color = r5color, style = lineStyle, width = 1)
-var res6 = line.new(x1 = na, y1 = na, x2 = na, y2 = na, color = r6color, style = lineStyle, width = 1)
-
-up = ta.rma(math.max(ta.change(rsiSource), 0), rsiLength)
-down = ta.rma(-math.min(ta.change(rsiSource), 0), rsiLength)
-rsi = down == 0 ? 100 : up == 0 ? 0 : 100 - 100 / (1 + up / down)
-
-findRsiPrice(level) =>
-    levelClamped = math.max(1, math.min(99, level))
-    RSRev = levelClamped / (100 - levelClamped)
-    if math.abs(RSRev) > 1e10
-        na
-    else
-        ma_decay = 1 - 1 / rsiLength
-        if levelClamped < rsi
-            upMARev = up * ma_decay
-            downMARev = upMARev / RSRev
-            DOWNRev = (downMARev - down * ma_decay) * rsiLength
-            rsiSource - DOWNRev
-        else if levelClamped > rsi
-            downMARev = down * ma_decay
-            upMARev = downMARev * RSRev
-            UPRev = (upMARev - up * ma_decay) * rsiLength
-            rsiSource + UPRev
-        else
-            rsiSource
-
-var float highBullBand = na
-var float lowBullBand = na
-var float highBearBand = na
-var float lowBearBand = na
-
-highBullBandPlot = findRsiPrice(sob)
-overBoughtRsi = findRsiPrice(ob)
-BullsBandPlot = findRsiPrice(bulls)
-midBandPlot = findRsiPrice(midlevel)
-BearsBandPlot = findRsiPrice(bears)
-overSoldRsi = findRsiPrice(os)
-lowestBearBandPlot = findRsiPrice(sos)
-
-
-
-line.set_xy1(id = ress1, x = bar_index, y = highBullBandPlot)
-line.set_xy2(id = ress1, x = bar_index + labelDistance, y = highBullBandPlot)
-
-line.set_xy1(id = ress2, x = bar_index, y = overBoughtRsi)
-line.set_xy2(id = ress2, x = bar_index + labelDistance, y = overBoughtRsi)
-
-line.set_xy1(id = res3, x = bar_index, y = BullsBandPlot)
-line.set_xy2(id = res3, x = bar_index + labelDistance, y = BullsBandPlot)
-
-line.set_xy1(id = midrsi, x = bar_index, y = midBandPlot)
-line.set_xy2(id = midrsi, x = bar_index + labelDistance, y = midBandPlot)
-
-line.set_xy1(id = res4, x = bar_index, y = BearsBandPlot)
-line.set_xy2(id = res4, x = bar_index + labelDistance, y = BearsBandPlot)
-
-line.set_xy1(id = res5, x = bar_index, y = overSoldRsi)
-line.set_xy2(id = res5, x = bar_index + labelDistance, y = overSoldRsi)
-
-line.set_xy1(id = res6, x = bar_index, y = lowestBearBandPlot)
-line.set_xy2(id = res6, x = bar_index + labelDistance, y = lowestBearBandPlot)
-
-if hideLabels == false
-
-
-    r11 = label.new(bar_index + labelDistance, highBullBandPlot, 'RSI ' + str.tostring(math.round_to_mintick(sob)) + ' : ' + str.tostring(math.round_to_mintick(highBullBandPlot)), color = #00000000, textcolor = r1color, style = label.style_label_left, size = size.normal)
-    r22 = label.new(bar_index + labelDistance, overBoughtRsi, 'RSI ' + str.tostring(math.round_to_mintick(ob)) + ' : ' + str.tostring(math.round_to_mintick(overBoughtRsi)), color = #00000000, textcolor = r2color, style = label.style_label_left, size = size.normal)
-    r33 = label.new(bar_index + labelDistance, BullsBandPlot, 'RSI ' + str.tostring(math.round_to_mintick(bulls)) + ' :  ' + str.tostring(math.round_to_mintick(BullsBandPlot)), color = #00000000, textcolor = r3color, style = label.style_label_left, size = size.normal)
-    r44 = label.new(bar_index + labelDistance, midBandPlot, 'RSI ' + str.tostring(math.round_to_mintick(midlevel)) + ' : ' + str.tostring(math.round_to_mintick(midBandPlot)), color = #00000000, textcolor = nColor, style = label.style_label_left, size = size.normal)
-    r55 = label.new(bar_index + labelDistance, BearsBandPlot, 'RSI ' + str.tostring(math.round_to_mintick(bears)) + ' : ' + str.tostring(math.round_to_mintick(BearsBandPlot)), color = #00000000, textcolor = r4color, style = label.style_label_left, size = size.normal)
-    r66 = label.new(bar_index + labelDistance, overSoldRsi, 'RSI ' + str.tostring(math.round_to_mintick(os)) + ' :  ' + str.tostring(math.round_to_mintick(overSoldRsi)), color = #00000000, textcolor = r5color, style = label.style_label_left, size = size.normal)
-    r77 = label.new(bar_index + labelDistance, lowestBearBandPlot, 'RSI ' + str.tostring(math.round_to_mintick(sos)) + ' : ' + str.tostring(math.round_to_mintick(lowestBearBandPlot)), color = #00000000, textcolor = r6color, style = label.style_label_left, size = size.normal)
-
-    label.delete(r11[1])
-    label.delete(r22[1])
-    label.delete(r33[1])
-    label.delete(r44[1])
-    label.delete(r55[1])
-    label.delete(r66[1])
-    label.delete(r77[1])
-
-// Create alert condition
-
-rsiOverbought = rsi > ob and rsi[1] < ob
-rsiXOverbought = rsi > sob and rsi[1] < sob
-rsiOversold = rsi < os and rsi[1] > os
-rsiXOversold = rsi < sos and rsi[1] > sos
-rsiBullish = rsi > bulls and rsi[1] < bulls
-rsiBearish = rsi < bears and rsi[1] > bears
-
-
-alertcondition(condition = rsiBullish, title = 'Alert for RSI Bullish Zone', message = 'RSI Crossed Above Bull Zone Start')
-
-alertcondition(condition = rsiBearish, title = 'Alert for RSI Bearish Zone', message = 'RSI Crossed Bellow Bearish Zone Start')
-
-alertcondition(condition = rsiOverbought, title = 'Alert for RSI Overbought', message = 'RSI Overbought')
-
-alertcondition(condition = rsiXOverbought, title = 'Alert for RSI Extreme Overbought', message = 'RSI Extreme Overbought')
-
-alertcondition(condition = rsiOversold, title = 'Alert for RSI Oversold', message = 'RSI Oversold')
-
-alertcondition(condition = rsiXOversold, title = 'Alert for RSI Extreme Oversold', message = 'RSI Extreme Oversold')
-
-rsiAbove50 = rsi > 50 and rsi[1] <= 50
-rsiBellowe50 = rsi < 50 and rsi[1] >= 50
-
-alertcondition(condition = rsiAbove50, title = 'Alert for RSI Crossing Above 50', message = 'RSI Crossed Above 50')
-
-alertcondition(condition = rsiBellowe50, title = 'Alert for RSI Crossing Bellow 50', message = 'RSI Crossed Bellow RSI 50')
-
-rsiplus50 = midBandPlot > midBandPlot[1] and midBandPlot[1] <= midBandPlot[2]
-rsiminus50 = midBandPlot < midBandPlot[1] and midBandPlot[1] >= midBandPlot[2]
-
-alertcondition(condition = rsiplus50, title = 'Alert for RSI Reverse 50 Line Rising', message = 'RSI Reverse 50 Line Rising')
-
-alertcondition(condition = rsiminus50, title = 'Alert for RSI Reverse 50 Line Falling', message = 'RSI Reverse 50 Line Falling')
-
-// End of RSI Levels on Chart indicator
-
-// Start indicator Trendlines with Breaks [LuxAlgo]
-
-//------------------------------------------------------------------------------
-//Settings
-//-----------------------------------------------------------------------------{
-trendlines_length = input.int(14, 'Swing Detection Lookback')
-trendlines_mult = input.float(1., 'Slope', minval = 0, step = .1)
-trendlines_calcMethod = input.string('Atr', 'Slope Calculation Method', options = ['Atr','Stdev','Linreg'])
-trendlines_backpaint = input(true, tooltip = 'Backpainting offset displayed elements in the past. Disable backpainting to see real time information returned by the indicator.')
-
-//Style
-trendlines_upCss = input.color(color.teal, 'Up Trendline Color', group = 'Style')
-trendlines_dnCss = input.color(color.red, 'Down Trendline Color', group = 'Style')
-trendlines_showExt = input(true, 'Show Extended Lines')
-
-//-----------------------------------------------------------------------------}
-//Calculations
-//-----------------------------------------------------------------------------{
-var upper = 0.
-var lower = 0.
-var slope_ph = 0.
-var slope_pl = 0.
-
-var offset = trendlines_backpaint ? trendlines_length : 0
-
-n = bar_index
-src = close
-
-ph = ta.pivothigh(trendlines_length, trendlines_length)
-pl = ta.pivotlow(trendlines_length, trendlines_length)
-
-//Slope Calculation Method
-slope = switch trendlines_calcMethod
-    'Atr'    => ta.atr(trendlines_length) / trendlines_length * trendlines_mult
-    'Stdev'  => ta.stdev(src,trendlines_length) / trendlines_length * trendlines_mult
-    'Linreg' => math.abs(ta.sma(src * n, trendlines_length) - ta.sma(src, trendlines_length) * ta.sma(n, trendlines_length)) / ta.variance(n, trendlines_length) / 2 * trendlines_mult
-
-//Get slopes and calculate trendlines
-slope_ph := not na(ph) ? slope : slope_ph
-slope_pl := not na(pl) ? slope : slope_pl
-
-upper := not na(ph) ? ph : upper - slope_ph
-lower := not na(pl) ? pl : lower + slope_pl
-
-var upos = 0
-var dnos = 0
-upos := not na(ph) ? 0 : close > upper - slope_ph * trendlines_length ? 1 : upos
-dnos := not na(pl) ? 0 : close < lower + slope_pl * trendlines_length ? 1 : dnos
-
-//-----------------------------------------------------------------------------}
-//Extended Lines
-//-----------------------------------------------------------------------------{
-var uptl  = line.new(na,na,na,na, color = trendlines_upCss, style = line.style_dashed, extend = extend.right)
-var dntl  = line.new(na,na,na,na, color = trendlines_dnCss, style = line.style_dashed, extend = extend.right)
-
-if not na(ph) and trendlines_showExt
-    uptl.set_xy1(n-offset, trendlines_backpaint ? ph : upper - slope_ph * trendlines_length)
-    uptl.set_xy2(n-offset+1, trendlines_backpaint ? ph - slope : upper - slope_ph * (trendlines_length+1))
-
-if not na(pl) and trendlines_showExt
-    dntl.set_xy1(n-offset, trendlines_backpaint ? pl : lower + slope_pl * trendlines_length)
-    dntl.set_xy2(n-offset+1, trendlines_backpaint ? pl + slope : lower + slope_pl * (trendlines_length+1))
-
-//-----------------------------------------------------------------------------}
-//Plots
-//-----------------------------------------------------------------------------{
-plot(trendlines_backpaint ? upper : upper - slope_ph * trendlines_length, 'Upper', color = not na(ph) ? na : trendlines_upCss, offset = -offset)
-plot(trendlines_backpaint ? lower : lower + slope_pl * trendlines_length, 'Lower', color = not na(pl) ? na : trendlines_dnCss, offset = -offset)
-
-//Breakouts
-plotshape(upos > upos[1] ? low : na, "Upper Break"
-    , shape.labelup
-    , location.absolute
-    , trendlines_upCss
-    , text = "T"
-    , textcolor = color.white
-    , size = size.tiny)
-
-plotshape(dnos > dnos[1] ? high : na, "Lower Break"
-    , shape.labeldown
-    , location.absolute
-    , trendlines_dnCss
-    , text = "T"
-    , textcolor = color.white
-    , size = size.tiny)
-
-//-----------------------------------------------------------------------------}
-//Alerts
-//-----------------------------------------------------------------------------{
-alertcondition(upos > upos[1], 'Upward Breakout', 'Price broke the down-trendline upward')
-alertcondition(dnos > dnos[1], 'Downward Breakout', 'Price broke the up-trendline downward')
-
-//-----------------------------------------------------------------------------}
-
-// End indicator Trendlines with Breaks [LuxAlgo]
